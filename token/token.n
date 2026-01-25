@@ -39,8 +39,13 @@ const TokenKindLBracket = 34 // [
 const TokenKindRBracket = 35 // ]
 const TokenKindColon = 36 // :
 const TokenKindDot = 37 // .
-const TokenKindPipe = 38 // |
+const TokenKindPipe = 38 // | 两个位都为0时，结果才为0
 const TokenKindUnknown = 39 // unknown
+const TokenKindXand = 40 // & 两个位都为1时，结果才为1
+const TokenKindXor = 41 // ^ 异或 	两个位相同为0，相异为1
+const TokenKindXreserve = 42 // ~ 0变1，1变0
+const TokenKindLeftShift = 43 // <<
+const TokenKindRightShift = 44 // >>
 
 type SourcePos = struct {
     int line // line number
@@ -110,6 +115,11 @@ fn Token.toString(): string {
         TokenKindDot -> "TokenKindDot"
         TokenKindPipe -> "TokenKindPipe"
         TokenKindUnknown -> "TokenKindUnknown"
+        TokenKindLeftShift -> "TokenKindLeftShift"
+        TokenKindRightShift -> "TokenKindRightShift"
+        TokenKindXand -> "TokenKindXand"
+        TokenKindXor -> "TokenKindXor"
+        TokenKindXreserve -> "TokenKindXreserve"
         _ -> "Unknown"
     }
     return "Token(kind: " + fmt.sprintf("%s",kind) + ", literal: " + fmt.sprintf("%s",self.literal) + ", pos: " + self.pos.toString() + ")"

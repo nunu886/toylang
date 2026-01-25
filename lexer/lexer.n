@@ -37,34 +37,115 @@ fn Lexer.readChar() {
 fn Lexer.nextToken(): token.Token {
     // Implementation of tokenization logic goes here
     self.skipWhitespace()
-    var tk =  match self.ch {
+    var line = self.line
+    var column = self.column
+    var ch = self.ch
+    self.readChar()
+    var tk =  match ch {
         // Handle different characters and return corresponding tokens
-        "\0" -> token.newToken(token.TokenKindEof, "eof", self.line, self.column)
+        "\0" -> token.newToken(token.TokenKindEof, "eof", line, column)
         // Add more cases for other tokens
-        "-" -> token.newToken(token.TokenKindMinus, self.ch, self.line, self.column)
-        "+" -> token.newToken(token.TokenKindPlus, self.ch, self.line, self.column)
-        "*" -> token.newToken(token.TokenKindAsterisk, self.ch, self.line, self.column)
-        "/" -> token.newToken(token.TokenKindSlash, self.ch, self.line, self.column)
-        "%" -> token.newToken(token.TokenKindPercent, self.ch, self.line, self.column)
-        "=" -> token.newToken(token.TokenKindAssign, self.ch, self.line, self.column)
-        ";" -> token.newToken(token.TokenKindSemicolon, self.ch, self.line, self.column)
-        "," -> token.newToken(token.TokenKindComma, self.ch, self.line, self.column)
-        "(" -> token.newToken(token.TokenKindLParen, self.ch, self.line, self.column)
-        ")" -> token.newToken(token.TokenKindRParen, self.ch, self.line, self.column)
-        "{" -> token.newToken(token.TokenKindLBrace, self.ch, self.line, self.column)
-        "}" -> token.newToken(token.TokenKindRBrace, self.ch, self.line, self.column)
-        "<" -> token.newToken(token.TokenKindLess, self.ch, self.line, self.column)
+        "-" -> token.newToken(token.TokenKindMinus, ch, line, column)
+        "+" -> token.newToken(token.TokenKindPlus, ch, line, column)
+        "*" -> token.newToken(token.TokenKindAsterisk, ch, line, column)
+        "/" -> token.newToken(token.TokenKindSlash, ch, line, column)
+        "%" -> token.newToken(token.TokenKindPercent, ch, line, column)
+        "=" -> {
+            var peek = self.peekChar()
+            if  peek == "=" {
+                self.readChar()
+                return token.newToken(token.TokenKindEqual, "==" , line, column)
+            } else {
+                self.readChar()
+                return token.newToken(token.TokenKindAssign, ch, line, column)
+            }
+        }
+        ";" -> token.newToken(token.TokenKindSemicolon, ch, line, column)
+        "," -> token.newToken(token.TokenKindComma, ch, line, column)
+        "(" -> token.newToken(token.TokenKindLParen, ch, line, column)
+        ")" -> token.newToken(token.TokenKindRParen, ch, line, column)
+        "{" -> token.newToken(token.TokenKindLBrace, ch, line, column)
+        "}" -> token.newToken(token.TokenKindRBrace, ch, line, column)
+        "[" -> token.newToken(token.TokenKindLBracket, ch, line, column)
+        "]" -> token.newToken(token.TokenKindRBracket, ch, line, column)
+        ":" -> token.newToken(token.TokenKindColon, ch, line, column)
+        "." -> {
+            if self.ch == "." {
+                self.readChar()
+                return token.newToken(token.TokenKindDoubleDot, "..", line, column)
+            } else {
+                self.readChar()
+                return token.newToken(token.TokenKindDot, ch, line, column)
+            }
+        }
+        "|" -> {
+            if self.peekChar() == "|" {
+                self.readChar()
+                return token.newToken(token.TokenKindOr, "||", line, column)
+            } else {
+                self.readChar()
+                return token.newToken(token.TokenKindPipe, ch, line, column)
+            }
+        }
+        "<" -> {
+            var peek = self.peekChar()
+            if peek == "=" {
+                self.readChar()  
+                return token.newToken(token.TokenKindLessEqual,"<=",line,column)
+            }
+            
+            if peek == "<" {
+                self.readChar()
+                return token.newToken(token.TokenKindLeftShift,"<<",line,column)
+            }
+                
+            self.readChar()
+            return token.newToken(token.TokenKindLess, ch, line, column)
+        }
+        ">" -> {          
+            if self.peekChar() == "=" {
+                self.readChar()
+                return token.newToken(token.TokenKindGreaterEqual,">=",line,column)
+            }  
+
+            if self.peekChar() == ">" {
+                self.readChar()
+                return token.newToken(token.TokenKindRightShift,">>",line,column)
+            }
+            self.readChar()
+            return token.newToken(token.TokenKindGreater, ch, line, column)
+        }
+        "!" -> {
+            if self.peekChar() == "=" {
+                self.readChar()
+                return token.newToken(token.TokenKindNotEqual,"!=",line,column)
+            } else {
+                self.readChar()
+                return token.newToken(token.TokenKindNot, ch, line, column)
+            }
+        }
+        "&" -> {
+            if self.peekChar() == "&" {
+                self.readChar()
+                return token.newToken(token.TokenKindAnd, "&&", line, column)
+            } else {
+                self.readChar()
+                return token.newToken(token.TokenKindXand, ch, line, column)
+            }
+        }
+        "^" -> token.newToken(token.TokenKindXor, ch, line, column)
+        "~" -> token.newToken(token.TokenKindXreserve, ch, line, column)
         _ ->  {
             // Default case for unrecognized characters
-            if self.isAlphabet(self.ch) {
+            if self.isAlphabet(ch) {
                 return self.identifierToken()
             }
-            if self.isDigit(self.ch) {
+            if self.isDigit(ch) {
                 // Implement number tokenization if needed
                return self.numberToken() // 
             }
             self.readChar()
-            return token.newToken(token.TokenKindUnknown, self.ch, self.line, self.column) // Placeholder
+            return token.newToken(token.TokenKindUnknown, ch, line, column) // Placeholder
         }
       
     }
@@ -73,13 +154,37 @@ fn Lexer.nextToken(): token.Token {
 }
 
 fn Lexer.skipWhitespace() {
-    for self.ch == " " || self.ch == "\t" || self.ch == "\n" || self.ch == "\r" {
-        if self.ch == "\n" || self.ch == "\r" {
-            self.line += 1
-            self.column = 0
+    //fix: Segmentation fault
+    for true {
+        match self.ch {
+            " " -> self.readChar()
+            "\t" -> self.readChar()
+            "\n" -> {
+                self.line += 1
+                self.column = 0
+                self.readChar()
+            }
+            "\r" -> {
+                self.line += 1
+                self.column = 0
+                self.readChar()
+            }
+            _ -> {
+                break
+            }
         }
-        self.readChar()
     }
+    //fix: Segmentation fault
+    // for self.ch == " " {
+    //     self.readChar()
+    // }
+    // for self.ch == "\t" || self.ch == "\n" || self.ch == "\r" {
+    //     if self.ch == "\n" || self.ch == "\r" {
+    //         self.line += 1
+    //         self.column = 0
+    //     }
+    //     self.readChar()
+    // }
 }
 
 fn Lexer.isAlphabet( string ch): bool {
@@ -91,12 +196,13 @@ fn Lexer.isDigit( string ch): bool {
 }
 
 fn Lexer.identifierToken(): token.Token {
-    var startPos = self.position
+    var startPos = self.position - 1
     var startColumn = self.column
     for self.isAlphabet(self.ch) || self.isDigit(self.ch) {
         self.readChar()
     }
     var literal = self.input[startPos..self.position]
+    // println(literal)
     var kind = token.lookupKeyword(literal)
     return token.newToken(kind, literal, self.line, startColumn)
 }
@@ -115,5 +221,14 @@ fn Lexer.numberToken(): token.Token {
         }
     }
     var literal = self.input[startPos..self.position]
+    // println(literal)
     return token.newToken(token.TokenKindNumber, literal, self.line, startColumn)
+}
+
+fn Lexer.peekChar(): string {
+    if self.readPosition > self.input.len() {
+        return "\0"
+    } else {
+        return self.input[self.position..self.position + 1]
+    }
 }
